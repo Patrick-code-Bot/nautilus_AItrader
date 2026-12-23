@@ -172,6 +172,7 @@ def get_strategy_config() -> DeepSeekAIStrategyConfig:
 
         # Sentiment
         sentiment_enabled=True,
+        sentiment_provider=get_env_str('SENTIMENT_PROVIDER', 'alternative_me'),
         sentiment_lookback_hours=4,
         # Set sentiment timeframe based on bar timeframe (default to 15m)
         sentiment_timeframe="1m" if timeframe == "1m" else ("5m" if timeframe == "5m" else "15m"),
