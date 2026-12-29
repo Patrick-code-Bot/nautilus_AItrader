@@ -221,3 +221,13 @@ def test_refusals_are_explained(status, words, capsys):
         assert AssetFeedSentimentFetcher(clock=Clock()).fetch() is None
 
     assert words in capsys.readouterr().out
+
+
+def test_days_can_be_raised_and_a_refusal_says_so(monkeypatch, capsys):
+    monkeypatch.setenv("ASSETFEED_DAYS", "30")
+    with patch(GET, return_value=reply([], status=403)) as get:
+        assert AssetFeedSentimentFetcher(clock=Clock()).fetch() is None
+
+    assert get.call_args.kwargs["params"]["days"] == 30
+    out = capsys.readouterr().out
+    assert "30 days" in out and "ASSETFEED_DAYS" in out

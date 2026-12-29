@@ -50,6 +50,10 @@ class AssetFeedSentimentFetcher(SentimentDataFetcher):
     ):
         super().__init__(lookback_hours=lookback_hours, timeframe=timeframe)
         self._clock = clock
+        try:
+            self.days = max(self.DAYS, int(os.getenv("ASSETFEED_DAYS") or self.DAYS))
+        except ValueError:
+            self.days = self.DAYS
         # identifier -> (expires_at, latest point or None after a failure)
         self._cache: Dict[str, Tuple[datetime, Optional[Tuple[datetime, float]]]] = {}
 
@@ -100,7 +104,7 @@ class AssetFeedSentimentFetcher(SentimentDataFetcher):
     def _request_latest(
         self, identifier: str, api_key: str
     ) -> Optional[Tuple[datetime, float]]:
-        """Request the last seven days and return the newest day that has a value."""
+        """Request the last days and return the newest one that has a value."""
         try:
             response = requests.get(
                 self.API_URL,
@@ -108,7 +112,7 @@ class AssetFeedSentimentFetcher(SentimentDataFetcher):
                     "class": "crypto",
                     "identifier": identifier,
                     "kind": "index",
-                    "days": self.DAYS,
+                    "days": self.days,
                 },
                 headers={"Authorization": f"Bearer {api_key}"},
                 timeout=10,
@@ -117,6 +121,11 @@ class AssetFeedSentimentFetcher(SentimentDataFetcher):
                 problem = PROBLEMS.get(
                     response.status_code, f"API returned status {response.status_code}"
                 )
+                if response.status_code == 403 and self.days > self.DAYS:
+                    problem = (
+                        f"{self.days} days not allowed with this key (HTTP 403), "
+                        "lower ASSETFEED_DAYS or check ASSETFEED_API_KEY"
+                    )
                 print(f"AssetFeed sentiment: {problem}")
                 return None
 
@@ -127,7 +136,7 @@ class AssetFeedSentimentFetcher(SentimentDataFetcher):
                 if item["value"] is not None
             ]
             if not points:
-                print("AssetFeed sentiment: no value in the last seven days")
+                print(f"AssetFeed sentiment: no value in the last {self.days} days")
                 return None
 
             date, value = max(points)
