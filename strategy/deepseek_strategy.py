@@ -29,7 +29,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from indicators.technical_manager import TechnicalIndicatorManager
 from utils.deepseek_client import DeepSeekAnalyzer
-from utils.sentiment_client import SentimentDataFetcher
+from utils.assetfeed_sentiment import create_sentiment_fetcher
 # OCOManager no longer needed - using NautilusTrader's built-in bracket orders
 
 
@@ -70,6 +70,7 @@ class DeepSeekAIStrategyConfig(StrategyConfig, frozen=True):
 
     # Sentiment
     sentiment_enabled: bool = True
+    sentiment_provider: str = "alternative_me"  # or "assetfeed"
     sentiment_lookback_hours: int = 4
     sentiment_timeframe: str = "15m"  # Sentiment data timeframe (should match or be compatible with bar_type)
 
@@ -427,11 +428,15 @@ class DeepSeekAIStrategy(Strategy):
                 else:
                     sentiment_tf = "15m"  # Default fallback
             
-            self.sentiment_fetcher = SentimentDataFetcher(
+            self.sentiment_fetcher = create_sentiment_fetcher(
+                config.sentiment_provider,
                 lookback_hours=config.sentiment_lookback_hours,
                 timeframe=sentiment_tf,
             )
-            self.log.info(f"Sentiment fetcher initialized with timeframe: {sentiment_tf}")
+            self.log.info(
+                f"Sentiment fetcher initialized: provider={config.sentiment_provider}, "
+                f"timeframe={sentiment_tf}"
+            )
         else:
             self.sentiment_fetcher = None
 

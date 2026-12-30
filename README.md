@@ -603,6 +603,17 @@ sentiment:
   weight: 0.30                          # 30% weight in decisions
 ```
 
+##### Optional source: AssetFeed
+
+By default the sentiment comes from the alternative.me Fear & Greed Index, which needs no key. You can use the daily AssetFeed sentiment index for Bitcoin instead (0 = very bearish, 100 = very bullish). Set in `.env`:
+
+```bash
+SENTIMENT_PROVIDER=assetfeed
+ASSETFEED_API_KEY=your_assetfeed_api_key
+```
+
+The data is delayed: the latest day can be the day before yesterday. The bot reads the last 7 days (`ASSETFEED_DAYS` raises that if your key allows it; only the newest value is used), uses the newest day that has a value, and keeps it for 12 hours. A day without enough posts has no value and is skipped, not read as 0. If there is no value from the last 3 days, sentiment is reported as unavailable. See the [AssetFeed API reference](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=nautilus_AItrader).
+
 #### Telegram Notifications
 
 ```yaml
